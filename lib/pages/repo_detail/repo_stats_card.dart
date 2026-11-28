@@ -39,7 +39,6 @@ class RepoStatsCard extends StatelessWidget {
     ];
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
@@ -59,14 +58,14 @@ class RepoStatsCard extends StatelessWidget {
               ],
       ),
       child: Padding(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 仓库描述
             if (repo.description != null && repo.description!.isNotEmpty)
               Padding(
-                padding: const EdgeInsets.only(bottom: 20),
+                padding: const EdgeInsets.only(bottom: 14),
                 child: Text(
                   repo.description!,
                   style: theme.textTheme.bodyLarge?.copyWith(
@@ -79,7 +78,7 @@ class RepoStatsCard extends StatelessWidget {
             // 统计信息行
             _buildStatsRow(context, isDark),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
             // 语言统计
             RepoLanguagesSection(
@@ -87,7 +86,7 @@ class RepoStatsCard extends StatelessWidget {
               onRetry: onRetryLanguages,
             ),
 
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
 
             // GitHub 链接按钮
             _buildGitHubButton(context, isDark),
@@ -99,45 +98,37 @@ class RepoStatsCard extends StatelessWidget {
 
   /// 构建统计信息行
   Widget _buildStatsRow(BuildContext context, bool isDark) {
-    final theme = Theme.of(context);
-    final colorScheme = theme.colorScheme;
-    final semanticColors = theme.semanticColors;
+    final semanticColors = Theme.of(context).semanticColors;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      decoration: BoxDecoration(
-        color: isDark
-            ? colorScheme.surfaceContainerLowest.withValues(alpha: 0.6)
-            : colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: colorScheme.outlineVariant, width: 1.0),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildStatColumn(
-            context,
-            icon: OctIcons.star_fill_16,
-            value: NumberFormatter.formatNumber(repo.starCount),
-            label: '星标',
-            iconColor: semanticColors.star,
-          ),
-          _buildDivider(context),
-          _buildStatColumn(
-            context,
-            icon: OctIcons.repo_forked_16,
-            value: NumberFormatter.formatNumber(repo.forkCount),
-            label: '分支',
-            iconColor: semanticColors.fork,
-          ),
-        ],
-      ),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        _buildStatPill(
+          context,
+          isDark: isDark,
+          icon: OctIcons.star_fill_16,
+          value: NumberFormatter.formatNumber(repo.starCount),
+          label: '星标',
+          iconColor: semanticColors.star,
+        ),
+        _buildStatPill(
+          context,
+          isDark: isDark,
+          icon: OctIcons.repo_forked_16,
+          value: NumberFormatter.formatNumber(repo.forkCount),
+          label: '复刻',
+          iconColor: semanticColors.fork,
+        ),
+        _buildVisibilityPill(context),
+      ],
     );
   }
 
-  /// 构建单个统计列
-  Widget _buildStatColumn(
+  Widget _buildStatPill(
     BuildContext context, {
+    required bool isDark,
     required IconData icon,
     required String value,
     required String label,
@@ -146,35 +137,67 @@ class RepoStatsCard extends StatelessWidget {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 24, color: iconColor),
-        const SizedBox(height: 8),
-        Text(
-          value,
-          style: theme.textTheme.titleMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-            color: colorScheme.onSurface,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: isDark
+            ? colorScheme.surfaceContainerLowest.withValues(alpha: 0.6)
+            : colorScheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colorScheme.outlineVariant, width: 1.0),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: iconColor),
+          const SizedBox(width: 5),
+          Text(
+            value,
+            style: theme.textTheme.bodySmall?.copyWith(
+              fontWeight: FontWeight.w700,
+              color: colorScheme.onSurface,
+            ),
           ),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          label,
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colorScheme.onSurfaceVariant,
+          const SizedBox(width: 3),
+          Text(
+            label,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: colorScheme.onSurfaceVariant,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
-  /// 构建分隔线
-  Widget _buildDivider(BuildContext context) {
+  Widget _buildVisibilityPill(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final isPrivate = repo.isPrivate;
+
     return Container(
-      height: 40,
-      width: 1,
-      color: Theme.of(context).colorScheme.outlineVariant,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: isPrivate
+            ? colorScheme.primaryContainer
+            : colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(
+          color: isPrivate
+              ? colorScheme.primary.withValues(alpha: 0.35)
+              : colorScheme.outlineVariant,
+          width: 1.0,
+        ),
+      ),
+      child: Text(
+        isPrivate ? 'Private' : 'Public',
+        style: theme.textTheme.bodySmall?.copyWith(
+          fontWeight: FontWeight.w600,
+          color: isPrivate
+              ? colorScheme.onPrimaryContainer
+              : colorScheme.onSurfaceVariant,
+        ),
+      ),
     );
   }
 

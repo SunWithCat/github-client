@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_octicons/flutter_octicons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 import 'package:ghclient/common/widgets/liquid_glass_navbar.dart';
 import 'package:go_router/go_router.dart';
 import 'package:ghclient/common/widgets/empty_state.dart';
@@ -109,9 +110,9 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                             child: Column(
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
-                                CircularProgressIndicator(
-                                  strokeWidth: 3,
-                                  color: theme.colorScheme.primary,
+                                const ExpressiveLoadingIndicator(
+                                  size: 52,
+                                  contained: true,
                                 ),
                                 const SizedBox(height: 16),
                                 Text(

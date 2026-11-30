@@ -3,6 +3,7 @@ import 'package:flutter_octicons/flutter_octicons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghclient/common/utils/link_utils.dart';
 import 'package:ghclient/common/widgets/empty_state.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 import 'package:ghclient/core/providers.dart';
 import 'package:ghclient/models/repo.dart';
 import 'package:ghclient/pages/repo_detail/commit_card.dart';
@@ -152,7 +153,7 @@ class _CommitsTabState extends ConsumerState<CommitsTab>
       items.add(
         const Padding(
           padding: EdgeInsets.all(16),
-          child: Center(child: CircularProgressIndicator()),
+          child: Center(child: ExpressiveLoadingIndicator(size: 28)),
         ),
       );
     }

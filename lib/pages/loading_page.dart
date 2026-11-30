@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 
 class LoadingPage extends StatelessWidget {
   const LoadingPage({super.key});
@@ -10,7 +11,7 @@ class LoadingPage extends StatelessWidget {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(),
+            ExpressiveLoadingIndicator(size: 56, contained: true),
             SizedBox(height: 15.0),
             Text('登录中…'),
           ],

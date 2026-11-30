@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ghclient/common/utils/app_log.dart';
 import 'package:ghclient/common/utils/toast_utils.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 
 /// 获取指定页的数据；请求失败时抛出异常。
 typedef PageLoader<T> = Future<List<T>> Function(int page);
@@ -172,7 +173,7 @@ class _PaginatedTabListViewState<T> extends State<PaginatedTabListView<T>>
               child: Center(
                 child: _loadFailed
                     ? TextButton(onPressed: _loadMore, child: const Text('重试'))
-                    : const CircularProgressIndicator(),
+                    : const ExpressiveLoadingIndicator(size: 28),
               ),
             );
           },

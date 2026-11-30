@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_octicons/flutter_octicons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:ghclient/common/utils/toast_utils.dart';
@@ -667,13 +668,9 @@ class _HomeInitialLoadingView extends StatelessWidget {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      SizedBox(
-                        width: 28,
-                        height: 28,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2.6,
-                          color: colorScheme.primary,
-                        ),
+                      const ExpressiveLoadingIndicator(
+                        size: 48,
+                        contained: true,
                       ),
                       const SizedBox(height: 14),
                       Text(

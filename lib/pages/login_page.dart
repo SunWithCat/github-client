@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_octicons/flutter_octicons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghclient/common/utils/toast_utils.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 import 'package:ghclient/core/device_auth_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -104,11 +105,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       key: ValueKey(message),
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(
-          width: 32,
-          height: 32,
-          child: CircularProgressIndicator(strokeWidth: 3),
-        ),
+        const ExpressiveLoadingIndicator(size: 52, contained: true),
         const SizedBox(height: 18),
         Text(message, textAlign: TextAlign.center),
       ],

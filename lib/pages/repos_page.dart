@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghclient/common/utils/app_log.dart';
 import 'package:ghclient/common/utils/toast_utils.dart';
 import 'package:ghclient/common/widgets/empty_state.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 import 'package:ghclient/common/widgets/repo_item.dart';
 import 'package:ghclient/common/widgets/safe_scaffold.dart';
 import 'package:ghclient/core/providers.dart';
@@ -177,7 +178,7 @@ class _ReposPageState extends ConsumerState<ReposPage> {
           if (index == filteredRepos.length) {
             return const Padding(
               padding: EdgeInsets.all(16.0),
-              child: Center(child: CircularProgressIndicator()),
+              child: Center(child: ExpressiveLoadingIndicator(size: 28)),
             );
           }
           return RepoItem(

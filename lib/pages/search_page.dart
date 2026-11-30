@@ -3,6 +3,7 @@ import 'package:flutter_octicons/flutter_octicons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghclient/common/utils/app_log.dart';
 import 'package:ghclient/common/widgets/empty_state.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 import 'package:ghclient/common/widgets/repo_item.dart';
 import 'package:ghclient/common/widgets/safe_scaffold.dart';
 import 'package:ghclient/core/providers.dart';
@@ -166,7 +167,9 @@ class _SearchPageState extends ConsumerState<SearchPage> {
 
   Widget _buildSearchResults() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(
+        child: ExpressiveLoadingIndicator(size: 52, contained: true),
+      );
     }
     if (_errorMessage != null && _repos.isEmpty) {
       return EmptyState(
@@ -193,7 +196,7 @@ class _SearchPageState extends ConsumerState<SearchPage> {
         if (index == _repos.length) {
           return const Padding(
             padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
+            child: Center(child: ExpressiveLoadingIndicator(size: 28)),
           );
         }
         return RepoItem(repo: _repos[index], showVisibilityBadge: true);

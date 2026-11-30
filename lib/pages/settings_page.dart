@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghclient/common/utils/app_log.dart';
 import 'package:ghclient/common/utils/link_utils.dart';
 import 'package:ghclient/common/utils/toast_utils.dart';
+import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 import 'package:ghclient/common/widgets/github_markdown.dart';
 import 'package:ghclient/common/widgets/safe_scaffold.dart';
 import 'package:ghclient/core/app_identity.dart';
@@ -22,7 +23,11 @@ class SettingsPage extends ConsumerWidget {
     final versionCheckState = ref.watch(versionCheckProvider);
 
     if (profileUser == null) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(
+        body: Center(
+          child: ExpressiveLoadingIndicator(size: 52, contained: true),
+        ),
+      );
     }
 
     final avatarUrl = profileUser.avatarUrl;

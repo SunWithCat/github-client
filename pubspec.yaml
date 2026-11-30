@@ -47,6 +47,7 @@ dependencies:
   flutter_svg: ^2.2.3
   package_info_plus: ^9.0.0
   fluid_glass: ^0.1.30
+  material_new_shapes: ^1.0.0
 
 dev_dependencies:
   flutter_test:

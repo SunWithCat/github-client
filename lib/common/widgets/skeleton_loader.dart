@@ -19,7 +19,7 @@ class SkeletonLoader extends StatefulWidget {
 class _SkeletonLoaderState extends State<SkeletonLoader>
     with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _animation;
+  late Animation<double> _opacity;
 
   @override
   void initState() {
@@ -28,9 +28,9 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
       duration: const Duration(milliseconds: 1500),
       vsync: this,
     )..repeat();
-    _animation = Tween<double>(
-      begin: 0.3,
-      end: 0.6,
+    _opacity = Tween<double>(
+      begin: 0.55,
+      end: 0.85,
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOut));
   }
 
@@ -42,16 +42,11 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _animation,
-      builder: (context, child) {
-        return switch (widget.type) {
-          SkeletonType.overview => _buildOverviewSkeleton(),
-          SkeletonType.list => _buildListSkeleton(),
-          SkeletonType.card => _buildCardSkeleton(),
-        };
-      },
-    );
+    return switch (widget.type) {
+      SkeletonType.overview => _buildOverviewSkeleton(),
+      SkeletonType.list => _buildListSkeleton(),
+      SkeletonType.card => _buildCardSkeleton(),
+    };
   }
 
   /// 构建概览页骨架屏
@@ -194,14 +189,16 @@ class _SkeletonLoaderState extends State<SkeletonLoader>
   }) {
     final colorScheme = Theme.of(context).colorScheme;
 
-    return Container(
-      width: width,
-      height: height,
-      decoration: BoxDecoration(
-        color: colorScheme.surfaceContainerHighest.withValues(
-          alpha: (_animation.value + 0.25).clamp(0.45, 0.9),
+    // 只包占位框本身，避免 Card 底色跟着闪
+    return FadeTransition(
+      opacity: _opacity,
+      child: Container(
+        width: width,
+        height: height,
+        decoration: BoxDecoration(
+          color: colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(borderRadius),
         ),
-        borderRadius: BorderRadius.circular(borderRadius),
       ),
     );
   }

@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -54,12 +53,17 @@ class _ExpressiveLoadingIndicatorState extends State<ExpressiveLoadingIndicator>
     damping: 17.0,
   );
 
+  static const _stepDuration = Duration(milliseconds: 650);
+  static final double _stepSeconds =
+      _stepDuration.inMicroseconds / Duration.microsecondsPerSecond;
+
+  static final _morphSimulation = SpringSimulation(_morphSpring, 0.0, 1.0, 0.0);
+
   late final AnimationController _rotationController;
   late final AnimationController _morphController;
   late final Listenable _mergedAnimation;
   final Path _reusablePath = Path();
 
-  Timer? _stepTimer;
   int _stepCount = 0;
 
   @override
@@ -70,28 +74,36 @@ class _ExpressiveLoadingIndicatorState extends State<ExpressiveLoadingIndicator>
       duration: const Duration(milliseconds: 4666),
     )..repeat();
 
-    _morphController = AnimationController.unbounded(vsync: this, value: 0.0);
+    _morphController = AnimationController(
+      vsync: this,
+      duration: _stepDuration,
+      animationBehavior: AnimationBehavior.preserve,
+    )..addStatusListener(_onMorphStatus);
     _mergedAnimation = Listenable.merge([
       _rotationController,
       _morphController,
     ]);
 
-    _startMorph();
-    _stepTimer = Timer.periodic(const Duration(milliseconds: 650), (_) {
-      if (!mounted) return;
-      _stepCount++;
-      _startMorph();
-    });
+    _morphController.forward();
   }
 
-  void _startMorph() {
-    _morphController.value = 0.0;
-    _morphController.animateWith(SpringSimulation(_morphSpring, 0.0, 1.0, 0.0));
+  void _onMorphStatus(AnimationStatus status) {
+    if (status != AnimationStatus.completed) return;
+    _stepCount++;
+    _morphController.forward(from: 0.0);
   }
+
+  double _morphProgress() =>
+      _morphSimulation.x(_morphController.value * _stepSeconds);
+
+  Morph _currentMorph() => _morphs[_stepCount % _morphs.length];
+
+  double _currentRotation(double progress) =>
+      _rotationController.value * 2 * math.pi +
+      ((_stepCount % 4) + progress) * (math.pi / 2);
 
   @override
   void dispose() {
-    _stepTimer?.cancel();
     _rotationController.dispose();
     _morphController.dispose();
     super.dispose();
@@ -106,28 +118,17 @@ class _ExpressiveLoadingIndicatorState extends State<ExpressiveLoadingIndicator>
             ? colorScheme.onPrimaryContainer
             : colorScheme.primary);
     final shapeSize = widget.contained ? widget.size * 0.72 : widget.size;
-
     final morphWidget = RepaintBoundary(
-      child: AnimatedBuilder(
-        animation: _mergedAnimation,
-        builder: (context, _) {
-          final progress = _morphController.value;
-          final morph = _morphs[_stepCount % _morphs.length];
-          final totalRotation =
-              _rotationController.value * 2 * math.pi +
-              ((_stepCount % 4) + progress) * (math.pi / 2);
-
-          return CustomPaint(
-            size: Size.square(shapeSize),
-            painter: _MorphLoadingPainter(
-              morph: morph,
-              progress: progress,
-              rotation: totalRotation,
-              color: activeColor,
-              path: _reusablePath,
-            ),
-          );
-        },
+      child: CustomPaint(
+        size: Size.square(shapeSize),
+        painter: _MorphLoadingPainter(
+          repaint: _mergedAnimation,
+          morph: _currentMorph,
+          progress: _morphProgress,
+          rotation: _currentRotation,
+          color: activeColor,
+          path: _reusablePath,
+        ),
       ),
     );
 
@@ -150,46 +151,49 @@ class _ExpressiveLoadingIndicatorState extends State<ExpressiveLoadingIndicator>
 }
 
 class _MorphLoadingPainter extends CustomPainter {
-  final Morph morph;
-  final double progress;
-  final double rotation;
+  final ValueGetter<Morph> morph;
+  final ValueGetter<double> progress;
+  final double Function(double progress) rotation;
   final Color color;
   final Path path;
+  final Paint _paint;
 
   _MorphLoadingPainter({
+    required Listenable repaint,
     required this.morph,
     required this.progress,
     required this.rotation,
     required this.color,
     required this.path,
-  });
+  }) : _paint = Paint()
+         ..color = color
+         ..style = PaintingStyle.fill
+         ..isAntiAlias = true,
+       super(repaint: repaint);
 
   @override
   void paint(Canvas canvas, Size size) {
     final side = math.min(size.width, size.height);
+    final t = progress();
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
-    canvas.rotate(rotation);
+    canvas.rotate(rotation(t));
     canvas.scale(side, side);
     // 把圆心移到原点再绘制
     canvas.translate(-0.5, -0.5);
 
-    morph.toPath(progress: progress.clamp(-0.15, 1.15), path: path);
+    morph().toPath(progress: t.clamp(-0.15, 1.15), path: path);
 
-    final paint = Paint()
-      ..color = color
-      ..style = PaintingStyle.fill
-      ..isAntiAlias = true;
-
-    canvas.drawPath(path, paint);
+    canvas.drawPath(path, _paint);
     canvas.restore();
   }
 
   @override
   bool shouldRepaint(covariant _MorphLoadingPainter oldDelegate) {
-    return oldDelegate.progress != progress ||
-        oldDelegate.rotation != rotation ||
-        oldDelegate.color != color ||
-        oldDelegate.morph != morph;
+    return oldDelegate.color != color ||
+        oldDelegate.path != path ||
+        oldDelegate.morph != morph ||
+        oldDelegate.progress != progress ||
+        oldDelegate.rotation != rotation;
   }
 }

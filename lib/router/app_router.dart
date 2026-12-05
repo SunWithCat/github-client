@@ -22,12 +22,17 @@ class RepoDetailArgs {
 
 class GoRouterRefreshNotifier extends ChangeNotifier {
   final Ref _ref;
-  late final ProviderSubscription<ProfileState> _subscription;
+  late final ProviderSubscription<(bool, bool)> _subscription;
 
   GoRouterRefreshNotifier(this._ref) {
-    _subscription = _ref.listen<ProfileState>(profileProvider, (_, __) {
-      notifyListeners();
-    });
+    _subscription = _ref.listen<(bool, bool)>(
+      profileProvider.select((state) => (state.isLoading, state.isLoggedIn)),
+      (prev, next) {
+        if (prev != next) {
+          notifyListeners();
+        }
+      },
+    );
   }
 
   @override

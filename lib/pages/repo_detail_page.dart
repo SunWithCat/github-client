@@ -107,19 +107,26 @@ class _ConsumerRepoPageState extends ConsumerState<RepoPage>
       final contributorsResult = responses[4] as ApiResult<List<dynamic>>;
       final branchesResult = responses[5] as ApiResult<List<dynamic>>;
 
-      final coreErrors = [
-        issuesResult.$2,
-        prResult.$2,
-        commitsResult.$2,
-        branchesResult.$2,
+      final failedSections = <(String, String)>[
+        if (issuesResult.$2 != null) ('Issues', issuesResult.$2!),
+        if (prResult.$2 != null) ('PR', prResult.$2!),
+        if (commitsResult.$2 != null) ('提交', commitsResult.$2!),
+        if (branchesResult.$2 != null) ('分支', branchesResult.$2!),
       ];
-      final allCoreFailed = coreErrors.every((e) => e != null);
-      final anyCoreFailed = coreErrors.any((e) => e != null);
+      final allCoreFailed = failedSections.length == 4;
 
       if (mounted) {
+        String? partialErrorToast;
+        if (!allCoreFailed && failedSections.isNotEmpty) {
+          final sectionNames = failedSections.map((e) => e.$1).join('、');
+          final uniqueErrors = failedSections.map((e) => e.$2).toSet();
+          partialErrorToast = uniqueErrors.length == 1
+              ? '$sectionNames 加载失败：${uniqueErrors.first}'
+              : '$sectionNames 加载失败（如：${failedSections.first.$2}）';
+        }
         setState(() {
           if (allCoreFailed) {
-            _loadError = coreErrors.firstWhere((e) => e != null) ?? '加载仓库详情失败';
+            _loadError = failedSections.first.$2;
           } else {
             readmeContent = readmeResult.$1;
             issues = issuesResult.$1 ?? [];
@@ -134,16 +141,15 @@ class _ConsumerRepoPageState extends ConsumerState<RepoPage>
               _branches.insert(0, _currentBranch);
             }
             _loadError = null;
-            if (anyCoreFailed) {
-              final msg = coreErrors.firstWhere((e) => e != null);
-              ToastUtils.show(
-                context,
-                message: '部分数据加载失败：$msg',
-                type: ToastType.warning,
-              );
-            }
           }
         });
+        if (partialErrorToast != null) {
+          ToastUtils.show(
+            context,
+            message: partialErrorToast,
+            type: ToastType.warning,
+          );
+        }
       }
     } catch (e, s) {
       AppLog.e('获取仓库详情失败', e, s);
@@ -678,7 +684,6 @@ class _ConsumerRepoPageState extends ConsumerState<RepoPage>
       (_, _) {},
     );
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
     final colorScheme = theme.colorScheme;
     return SafeScaffold(
       appBar: AppBar(
@@ -703,13 +708,6 @@ class _ConsumerRepoPageState extends ConsumerState<RepoPage>
             icon: Icon(
               Icons.more_horiz_rounded,
               color: colorScheme.onSurfaceVariant,
-            ),
-            elevation: isDark ? 4 : 6,
-            shadowColor: Colors.black.withValues(alpha: isDark ? 0.4 : 0.1),
-            color: isDark ? colorScheme.surfaceContainer : colorScheme.surface,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-              side: BorderSide(color: colorScheme.outlineVariant, width: 1),
             ),
             position: PopupMenuPosition.under,
             offset: const Offset(0, 8),
@@ -763,7 +761,6 @@ class _ConsumerRepoPageState extends ConsumerState<RepoPage>
             Tab(icon: Icon(OctIcons.git_commit_16, size: 20), text: '提交'),
             Tab(icon: Icon(OctIcons.people_16), text: '贡献者'),
           ],
-          dividerColor: Colors.transparent,
         ),
       ),
       body: _buildBody(),

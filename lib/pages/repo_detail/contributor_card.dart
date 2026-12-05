@@ -113,12 +113,6 @@ class ContributorCard extends StatelessWidget {
           width: 48,
           height: 48,
           color: colorScheme.surfaceContainerHighest,
-          alignment: Alignment.center,
-          child: const SizedBox(
-            width: 20,
-            height: 20,
-            child: CircularProgressIndicator(strokeWidth: 2),
-          ),
         ),
         errorWidget: (context, url, error) => Container(
           width: 48,

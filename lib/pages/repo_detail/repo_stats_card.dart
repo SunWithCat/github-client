@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ghclient/common/utils/link_utils.dart';
 import 'package:ghclient/common/utils/number_formatter.dart';
 import 'package:ghclient/models/repo.dart';
 import 'package:ghclient/pages/repo_detail/repo_languages_section.dart';
 import 'package:ghclient/theme/theme.dart';
 import 'package:flutter_octicons/flutter_octicons.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class RepoStatsCard extends StatelessWidget {
   /// 仓库数据
@@ -208,14 +208,7 @@ class RepoStatsCard extends StatelessWidget {
     return SizedBox(
       width: double.infinity,
       child: OutlinedButton.icon(
-        onPressed: () async {
-          final url = Uri.parse(
-            'https://github.com/${repo.owner}/${repo.name}',
-          );
-          if (await canLaunchUrl(url)) {
-            await launchUrl(url);
-          }
-        },
+        onPressed: () => openExternalUrl(context, repo.htmlUrl),
         style: OutlinedButton.styleFrom(
           padding: const EdgeInsets.symmetric(vertical: 12),
           backgroundColor: colorScheme.surfaceContainerHighest.withValues(

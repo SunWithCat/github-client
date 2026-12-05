@@ -20,7 +20,10 @@ class DateSeparator extends StatelessWidget {
     final dateOnly = DateTime(date.year, date.month, date.day);
     final difference = today.difference(dateOnly).inDays;
 
-    if (difference == 0) {
+    if (difference < 0) {
+      // 未来日期（时钟偏差等），直接显示具体日期
+      return formattedDate;
+    } else if (difference == 0) {
       return '今天';
     } else if (difference == 1) {
       return '昨天';

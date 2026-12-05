@@ -117,7 +117,7 @@ class _CommitsTabState extends ConsumerState<CommitsTab>
       final dateStr = author['date']?.toString();
       if (dateStr == null || dateStr.isEmpty) return null;
 
-      final dateTime = DateTime.parse(dateStr);
+      final dateTime = DateTime.parse(dateStr).toLocal();
       // 返回仅日期部分（去除时间）
       return DateTime(dateTime.year, dateTime.month, dateTime.day);
     } catch (e) {

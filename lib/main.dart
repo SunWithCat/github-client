@@ -3,11 +3,44 @@ import 'package:fluid_glass/fluid_glass.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:ghclient/common/utils/app_log.dart';
 import 'package:ghclient/core/providers.dart';
 import 'package:ghclient/services/storage_service.dart';
 import 'router/app_router.dart';
 import 'package:hive_flutter/hive_flutter.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+Future<Box<dynamic>> openEncryptedAuthBox({
+  FlutterSecureStorage secureStorage = const FlutterSecureStorage(),
+}) async {
+  Uint8List encryptionKey;
+  try {
+    final keyString = await secureStorage.read(key: 'hive_encryption_key');
+    if (keyString == null) {
+      encryptionKey = Uint8List.fromList(Hive.generateSecureKey());
+      await secureStorage.write(
+        key: 'hive_encryption_key',
+        value: base64UrlEncode(encryptionKey),
+      );
+    } else {
+      encryptionKey = base64Url.decode(keyString);
+      if (encryptionKey.length != 32) {
+        throw const FormatException('Invalid Hive encryption key length');
+      }
+    }
+  } catch (e, s) {
+    AppLog.e('读取 Hive 加密密钥失败，重置安全存储并重建', e, s);
+    await secureStorage.deleteAll();
+    await Hive.deleteBoxFromDisk('authBox');
+    encryptionKey = Uint8List.fromList(Hive.generateSecureKey());
+    await secureStorage.write(
+      key: 'hive_encryption_key',
+      value: base64UrlEncode(encryptionKey),
+    );
+  }
+
+  return Hive.openBox('authBox', encryptionCipher: HiveAesCipher(encryptionKey));
+}
 
 void main() async {
   // 确保Flutter应用在运行前已经初始化
@@ -19,22 +52,7 @@ void main() async {
   await Hive.initFlutter();
 
   // 初始化安全存储和加密
-  const secureStorage = FlutterSecureStorage();
-  String? encryptionKeyString = await secureStorage.read(
-    key: 'hive_encryption_key',
-  );
-
-  if (encryptionKeyString == null) {
-    encryptionKeyString = base64UrlEncode(Hive.generateSecureKey());
-    await secureStorage.write(
-      key: 'hive_encryption_key',
-      value: encryptionKeyString,
-    );
-  }
-
-  final Uint8List encryptionKey = base64Url.decode(encryptionKeyString);
-
-  await Hive.openBox('authBox', encryptionCipher: HiveAesCipher(encryptionKey));
+  await openEncryptedAuthBox();
 
   // 初始化 StorageService
   final storageService = StorageService();

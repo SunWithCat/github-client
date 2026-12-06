@@ -104,21 +104,26 @@ class ProfileNotifier extends Notifier<ProfileState> {
 
   /// 初始化：检查缓存和自动登录
   Future<void> init() async {
-    final String? accessToken = await _storageService.getToken();
-    if (accessToken != null) {
-      state = state.copyWith(token: accessToken);
-      final bool hasCache = await _initFromCache();
+    try {
+      final String? accessToken = await _storageService.getToken();
+      if (accessToken != null) {
+        state = state.copyWith(token: accessToken);
+        final bool hasCache = await _initFromCache();
 
-      if (hasCache) {
-        state = state.copyWith(isLoading: false);
-        AppLog.d('🚀 命中缓存，进入静默刷新模式');
-        silentLogin(accessToken);
+        if (hasCache) {
+          state = state.copyWith(isLoading: false);
+          AppLog.d('🚀 命中缓存，进入静默刷新模式');
+          silentLogin(accessToken);
+        } else {
+          AppLog.d('🐢 无缓存，进入常规登录模式');
+          await login(accessToken);
+        }
       } else {
-        AppLog.d('🐢 无缓存，进入常规登录模式');
-        await login(accessToken);
+        state = state.copyWith(isLoading: false);
       }
-    } else {
-      state = state.copyWith(isLoading: false);
+    } catch (e, s) {
+      AppLog.e('初始化会话状态失败，已回退至未登录态', e, s);
+      state = const ProfileState(isLoading: false);
     }
   }
 

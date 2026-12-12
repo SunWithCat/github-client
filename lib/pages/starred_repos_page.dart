@@ -23,6 +23,7 @@ class _StarredReposPageState extends ConsumerState<StarredReposPage> {
   final TextEditingController _searchController = TextEditingController();
 
   bool _isLoading = false;
+  bool _loadFailed = false;
   String _searchQuery = '';
   final _debouncer = Debouncer(milliseconds: 300);
 
@@ -30,8 +31,9 @@ class _StarredReposPageState extends ConsumerState<StarredReposPage> {
   void initState() {
     super.initState();
     _scrollController.addListener(() {
-      if (_scrollController.position.pixels >=
-          _scrollController.position.maxScrollExtent - 300) {
+      if (!_loadFailed &&
+          _scrollController.position.pixels >=
+              _scrollController.position.maxScrollExtent - 300) {
         _loadMore();
       }
     });
@@ -52,12 +54,14 @@ class _StarredReposPageState extends ConsumerState<StarredReposPage> {
     if (_isLoading || !ref.read(profileProvider).starredReposHasMore) return;
     setState(() {
       _isLoading = true;
+      _loadFailed = false;
     });
 
     try {
       await ref.read(profileProvider.notifier).loadMoreStarredRepos();
     } catch (e, s) {
       AppLog.e('加载更多星标仓库失败', e, s);
+      _loadFailed = true;
       if (mounted) {
         ToastUtils.show(
           context,
@@ -75,6 +79,11 @@ class _StarredReposPageState extends ConsumerState<StarredReposPage> {
   }
 
   Future<void> _onRefresh() async {
+    if (_loadFailed) {
+      setState(() {
+        _loadFailed = false;
+      });
+    }
     try {
       await ref.read(profileProvider.notifier).refreshData();
     } catch (e, s) {
@@ -171,12 +180,16 @@ class _StarredReposPageState extends ConsumerState<StarredReposPage> {
       child: ListView.builder(
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
-        itemCount: filteredRepos.length + (_isLoading ? 1 : 0),
+        itemCount: filteredRepos.length + (_isLoading || _loadFailed ? 1 : 0),
         itemBuilder: (context, index) {
           if (index == filteredRepos.length) {
-            return const Padding(
-              padding: EdgeInsets.all(16.0),
-              child: Center(child: ExpressiveLoadingIndicator(size: 28)),
+            return Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Center(
+                child: _loadFailed
+                    ? TextButton(onPressed: _loadMore, child: const Text('重试'))
+                    : const ExpressiveLoadingIndicator(size: 28),
+              ),
             );
           }
           return RepoItem(

@@ -274,6 +274,7 @@ class ProfileNotifier extends Notifier<ProfileState> {
       await _performLoginLogic(state.token!);
     } catch (e, s) {
       AppLog.e('刷新数据失败', e, s);
+      rethrow;
     }
   }
 
@@ -293,42 +294,36 @@ class ProfileNotifier extends Notifier<ProfileState> {
     if (state.token == null || !state.starredReposHasMore) {
       return [];
     }
-    try {
-      final (newRepos, error) = await _githubService.getStarredRepos(
-        state.token!,
-        page: state.starredReposCurrentPage + 1,
-      );
+    final (newRepos, error) = await _githubService.getStarredRepos(
+      state.token!,
+      page: state.starredReposCurrentPage + 1,
+    );
 
-      if (error != null) {
-        AppLog.e('加载更多星标仓库失败：$error');
-        return [];
-      }
-
-      if (newRepos == null || newRepos.isEmpty) {
-        state = state.copyWith(
-          starredReposHasMore: false,
-          starredReposTotalCount:
-              state.starredReposTotalCount ?? state.starredRepos.length,
-        );
-      } else {
-        final updatedStarredRepos = [...state.starredRepos, ...newRepos];
-        final loadedAllByCount =
-            state.starredReposTotalCount != null &&
-            updatedStarredRepos.length >= state.starredReposTotalCount!;
-
-        state = state.copyWith(
-          starredReposCurrentPage: state.starredReposCurrentPage + 1,
-          starredRepos: updatedStarredRepos,
-          starredReposHasMore:
-              !loadedAllByCount &&
-              newRepos.length >= GithubService.defaultPerPage,
-        );
-      }
-      return newRepos ?? [];
-    } catch (e, s) {
-      AppLog.e('加载更多星标仓库失败', e, s);
-      return [];
+    if (error != null) {
+      throw Exception(error);
     }
+
+    if (newRepos == null || newRepos.isEmpty) {
+      state = state.copyWith(
+        starredReposHasMore: false,
+        starredReposTotalCount:
+            state.starredReposTotalCount ?? state.starredRepos.length,
+      );
+    } else {
+      final updatedStarredRepos = [...state.starredRepos, ...newRepos];
+      final loadedAllByCount =
+          state.starredReposTotalCount != null &&
+          updatedStarredRepos.length >= state.starredReposTotalCount!;
+
+      state = state.copyWith(
+        starredReposCurrentPage: state.starredReposCurrentPage + 1,
+        starredRepos: updatedStarredRepos,
+        starredReposHasMore:
+            !loadedAllByCount &&
+            newRepos.length >= GithubService.defaultPerPage,
+      );
+    }
+    return newRepos ?? [];
   }
 
   /// 加载更多仓库
@@ -336,31 +331,25 @@ class ProfileNotifier extends Notifier<ProfileState> {
     if (state.token == null || !state.reposHasMore) {
       return [];
     }
-    try {
-      final (newRepos, error) = await _githubService.getRepos(
-        state.token!,
-        page: state.reposCurrentPage + 1,
-      );
+    final (newRepos, error) = await _githubService.getRepos(
+      state.token!,
+      page: state.reposCurrentPage + 1,
+    );
 
-      if (error != null) {
-        AppLog.e('加载更多仓库失败：$error');
-        return [];
-      }
-
-      if (newRepos == null || newRepos.isEmpty) {
-        state = state.copyWith(reposHasMore: false);
-      } else {
-        state = state.copyWith(
-          reposCurrentPage: state.reposCurrentPage + 1,
-          repos: [...state.repos, ...newRepos],
-          reposHasMore: newRepos.length >= GithubService.defaultPerPage,
-        );
-      }
-      return newRepos ?? [];
-    } catch (e, s) {
-      AppLog.e('加载更多仓库失败', e, s);
-      return [];
+    if (error != null) {
+      throw Exception(error);
     }
+
+    if (newRepos == null || newRepos.isEmpty) {
+      state = state.copyWith(reposHasMore: false);
+    } else {
+      state = state.copyWith(
+        reposCurrentPage: state.reposCurrentPage + 1,
+        repos: [...state.repos, ...newRepos],
+        reposHasMore: newRepos.length >= GithubService.defaultPerPage,
+      );
+    }
+    return newRepos ?? [];
   }
 }
 

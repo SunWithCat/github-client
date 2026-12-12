@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:ghclient/common/widgets/expressive_loading_indicator.dart';
 import 'package:ghclient/common/widgets/liquid_glass_navbar.dart';
 import 'package:go_router/go_router.dart';
+import 'package:ghclient/common/utils/toast_utils.dart';
 import 'package:ghclient/common/widgets/empty_state.dart';
 import 'package:ghclient/common/widgets/repo_item.dart';
 import 'package:ghclient/common/widgets/safe_scaffold.dart';
@@ -44,6 +45,20 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
 
   void _onTimeRangeChanged(String timeRange) {
     ref.read(exploreProvider.notifier).selectTimeRange(timeRange);
+  }
+
+  Future<void> _onRefresh(String timeRange) async {
+    await ref
+        .read(exploreProvider.notifier)
+        .fetchTrending(timeRange, forceRefresh: true);
+    if (!mounted) return;
+    final state = ref.read(exploreProvider);
+    if (state.selectedTimeRange != timeRange) return;
+    final error = state.errorStatus[timeRange];
+    final hasData = (state.reposCache[timeRange] ?? const []).isNotEmpty;
+    if (error != null && hasData) {
+      ToastUtils.show(context, message: error, type: ToastType.error);
+    }
   }
 
   @override
@@ -92,12 +107,7 @@ class _ExplorePageState extends ConsumerState<ExplorePage> {
                 color: theme.scaffoldBackgroundColor,
                 child: RefreshIndicator(
                   edgeOffset: 60,
-                  onRefresh: () => ref
-                      .read(exploreProvider.notifier)
-                      .fetchTrending(
-                        exploreState.selectedTimeRange,
-                        forceRefresh: true,
-                      ),
+                  onRefresh: () => _onRefresh(exploreState.selectedTimeRange),
                   color: theme.colorScheme.primary,
                   backgroundColor: theme.colorScheme.surface,
                   child: CustomScrollView(

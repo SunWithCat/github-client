@@ -23,6 +23,7 @@ class _ReposPageState extends ConsumerState<ReposPage> {
   final ScrollController _scrollController = ScrollController();
 
   bool _isLoading = false;
+  bool _loadFailed = false;
   String _searchQuery = '';
 
   final Debouncer _debouncer = Debouncer(milliseconds: 300);
@@ -37,8 +38,9 @@ class _ReposPageState extends ConsumerState<ReposPage> {
   }
 
   void _onScroll() {
-    if (_scrollController.position.pixels >=
-        _scrollController.position.maxScrollExtent - 300) {
+    if (!_loadFailed &&
+        _scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 300) {
       _loadMore();
     }
   }
@@ -56,11 +58,13 @@ class _ReposPageState extends ConsumerState<ReposPage> {
     if (_isLoading || !ref.read(profileProvider).reposHasMore) return;
     setState(() {
       _isLoading = true;
+      _loadFailed = false;
     });
     try {
       await ref.read(profileProvider.notifier).loadMoreRepos();
     } catch (e, s) {
       AppLog.e('加载更多仓库失败', e, s);
+      _loadFailed = true;
       if (mounted) {
         ToastUtils.show(
           context,
@@ -78,6 +82,11 @@ class _ReposPageState extends ConsumerState<ReposPage> {
   }
 
   Future<void> _onRefresh() async {
+    if (_loadFailed) {
+      setState(() {
+        _loadFailed = false;
+      });
+    }
     try {
       await ref.read(profileProvider.notifier).refreshData();
     } catch (e, s) {
@@ -173,12 +182,16 @@ class _ReposPageState extends ConsumerState<ReposPage> {
         controller: _scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         cacheExtent: 500,
-        itemCount: filteredRepos.length + (_isLoading ? 1 : 0),
+        itemCount: filteredRepos.length + (_isLoading || _loadFailed ? 1 : 0),
         itemBuilder: (context, index) {
           if (index == filteredRepos.length) {
-            return const Padding(
-              padding: EdgeInsets.all(16.0),
-              child: Center(child: ExpressiveLoadingIndicator(size: 28)),
+            return Padding(
+              padding: const EdgeInsets.all(16.0),
+              child: Center(
+                child: _loadFailed
+                    ? TextButton(onPressed: _loadMore, child: const Text('重试'))
+                    : const ExpressiveLoadingIndicator(size: 28),
+              ),
             );
           }
           return RepoItem(
